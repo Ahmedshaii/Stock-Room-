@@ -1,1 +1,1 @@
-import("./artifacts/api-server/dist/index.mjs").catch(error => { console.error(error); process.exit(1); });
+import "./artifacts/api-server/dist/index.mjs";
