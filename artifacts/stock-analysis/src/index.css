@@ -488,3 +488,94 @@
   .print-hide { display: none !important; }
   .panel { break-inside: avoid; }
 }
+
+/* World Solution AI — premium visual identity */
+:root {
+  --background: 210 30% 97%;
+  --foreground: 222 35% 14%;
+  --border: 214 24% 87%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 35% 14%;
+  --card-border: 214 24% 87%;
+  --primary: 172 72% 31%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 172 72% 31%;
+  --muted: 210 24% 93%;
+  --muted-foreground: 215 15% 43%;
+  --accent: 172 35% 92%;
+  --accent-foreground: 222 35% 14%;
+  --chart-1: 172 72% 31%;
+  --chart-2: 211 75% 55%;
+  --chart-3: 35 85% 55%;
+}
+
+.dark {
+  --background: 222 38% 8%;
+  --foreground: 210 25% 94%;
+  --border: 218 25% 22%;
+  --card: 222 32% 12%;
+  --card-foreground: 210 25% 94%;
+  --card-border: 218 25% 22%;
+  --primary: 169 70% 48%;
+  --primary-foreground: 222 38% 8%;
+  --ring: 169 70% 48%;
+  --muted: 220 25% 17%;
+  --muted-foreground: 215 15% 68%;
+  --accent: 169 30% 19%;
+  --accent-foreground: 210 25% 94%;
+  --chart-1: 169 70% 48%;
+  --chart-2: 211 75% 65%;
+  --chart-3: 35 85% 62%;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.stock-shell {
+  background-image:
+    radial-gradient(ellipse at 85% 0%, hsl(172 65% 75% / 0.16), transparent 38%),
+    radial-gradient(ellipse at 0% 35%, hsl(211 70% 80% / 0.10), transparent 35%);
+}
+
+.dark .stock-shell {
+  background-image:
+    radial-gradient(ellipse at 85% 0%, hsl(169 70% 35% / 0.13), transparent 38%),
+    radial-gradient(ellipse at 0% 35%, hsl(211 70% 35% / 0.09), transparent 35%);
+}
+
+.panel {
+  border-radius: 16px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.panel:hover {
+  border-color: hsl(var(--primary) / 0.38);
+}
+
+button, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.22);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    border-radius: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

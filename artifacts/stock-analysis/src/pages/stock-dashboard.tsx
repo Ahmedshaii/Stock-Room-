@@ -392,8 +392,8 @@ function StockDashboard() {
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Activity size={20} strokeWidth={1.8} /></div>
           <div>
-            <div className="serif-display text-[23px] leading-none tracking-[-.03em]">Stockroom</div>
-            <div className="mt-1.5 text-[10px] font-semibold uppercase tracking-[.19em] text-muted-foreground">Daily market research</div>
+            <div className="serif-display text-[23px] leading-none tracking-[-.03em]">World Solution AI</div>
+            <div className="mt-1.5 text-[10px] font-semibold uppercase tracking-[.19em] text-muted-foreground">Intelligence • Research • Solutions</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 print-hide">
@@ -517,35 +517,60 @@ function StockDashboard() {
         </div>
       </section>
 
-      <section className="enter mb-8 rounded-xl border border-primary/20 bg-card p-5 sm:p-7" aria-label="World Solution AI">
-        <div className="mb-4">
-          <div className="text-[10px] font-semibold uppercase tracking-[.18em] text-primary">Powered by Gemini</div>
-          <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">World Solution AI</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Describe any problem. Get an AI-powered response.</p>
+      <section className="enter mb-8 overflow-hidden rounded-2xl border border-primary/25 bg-card shadow-sm" aria-label="World Solution AI">
+        <div className="border-b border-border bg-primary/[0.04] p-5 sm:p-7">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-primary">
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              AI Intelligence
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground">Powered by Gemini</span>
+          </div>
+          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">World Solution AI</h2>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+            Ask a question, understand the market, or describe a problem. Get a clear AI-powered response.
+          </p>
         </div>
-        <form onSubmit={handleAiSubmit} className="space-y-3">
-          <textarea
-            value={aiProblem}
-            onChange={event => setAiProblem(event.target.value)}
-            placeholder="What problem would you like World Solution AI to solve?"
-            rows={4}
-            maxLength={10000}
-            required
-            className="w-full resize-y rounded-lg border border-border bg-background p-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
-          />
-          <button
-            type="submit"
-            disabled={aiLoading || !aiProblem.trim()}
-            className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {aiLoading ? "Thinking..." : "Ask World Solution AI"}
-          </button>
-        </form>
-        {aiError && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{aiError}</p>}
-        {aiAnswer && <div className="mt-5 rounded-lg border border-border bg-background p-4">
-          <h3 className="mb-2 text-sm font-semibold text-primary">World Solution AI Answer</h3>
-          <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">{aiAnswer}</p>
-        </div>}
+        <div className="p-5 sm:p-7">
+          <form onSubmit={handleAiSubmit} className="space-y-3">
+            <label htmlFor="world-solution-prompt" className="text-xs font-semibold text-foreground">
+              What would you like help with?
+            </label>
+            <textarea
+              id="world-solution-prompt"
+              value={aiProblem}
+              onChange={event => setAiProblem(event.target.value)}
+              placeholder="For example: Explain today's market trend, analyse a trading concept, or help me solve a problem..."
+              rows={4}
+              maxLength={10000}
+              required
+              aria-describedby="world-solution-hint"
+              className="w-full resize-y rounded-xl border border-border bg-background p-4 text-sm leading-6 text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span id="world-solution-hint" className="text-[11px] text-muted-foreground">
+                Be specific for a more useful answer.
+              </span>
+              <span className="text-[11px] tabular-nums text-muted-foreground">{aiProblem.length}/10000</span>
+            </div>
+            <button
+              type="submit"
+              disabled={aiLoading || !aiProblem.trim()}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            >
+              {aiLoading ? "Thinking..." : "Ask World Solution AI"}
+              {!aiLoading && <span aria-hidden="true">→</span>}
+            </button>
+          </form>
+          {aiError && <p role="alert" className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{aiError}</p>}
+          {aiAnswer && <div className="mt-6 rounded-xl border border-primary/20 bg-primary/[0.04] p-4 sm:p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-sm text-primary">✦</span>
+              <h3 className="text-sm font-bold text-foreground">World Solution AI Answer</h3>
+            </div>
+            <p className="whitespace-pre-wrap text-sm leading-7 text-foreground">{aiAnswer}</p>
+          </div>}
+        </div>
       </section>
 
       {history && !loading && !query.error && rows.length > 0 && <>
