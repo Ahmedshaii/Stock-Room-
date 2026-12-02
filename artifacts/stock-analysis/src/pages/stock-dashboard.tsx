@@ -265,6 +265,15 @@ function StockDashboard() {
     setAiAnswer("");
     setAiError("");
     try {
+      const stockHistory =
+        query.data?.latest && query.data.rows?.length
+          ? query.data
+          : (await query.refetch()).data;
+
+      if (!stockHistory?.latest || !stockHistory.rows?.length) {
+        throw new Error("Stock market data is still loading. Please try again in a moment.");
+      }
+
       const response = await fetch("/api/solve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -272,8 +281,8 @@ function StockDashboard() {
           problem: aiProblem.trim(),
           marketContext: {
             symbol,
-            latest: history?.latest ?? null,
-            recentRows: (history?.rows ?? []).slice(-10),
+            latest: stockHistory.latest,
+            recentRows: stockHistory.rows.slice(-10),
           },
         }),
       });
