@@ -19,3 +19,4 @@ export * from "./apiCache";
 //   export type Post = typeof postsTable.$inferSelect;
 
 export {}
+export * from "./demoTrading";
