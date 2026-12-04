@@ -16,6 +16,7 @@ import {
   Activity, ArrowDownRight, ArrowUpRight, Check, ChevronDown, CircleHelp,
   Download, Moon, Printer, RefreshCw, Search, Sun, TrendingUp,
 } from "lucide-react";
+import DemoTrading from "../components/demo-trading";
 
 const PERIODS: { value: GetStockHistoryPeriod; label: string }[] = [
   { value: "1y", label: "1 year" },
@@ -761,6 +762,8 @@ function StockDashboard() {
         <h2 className="serif-display mt-4 text-2xl">Start with a ticker</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">Enter a listed symbol above to explore its daily price history and technical indicators. Start with AAPL or look up another company.</p>
       </section>}
+
+      <DemoTrading />
 
       <footer className="mt-8 flex flex-col gap-3 border-t border-border pt-5 text-[11px] leading-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>Source: Yahoo Finance · Daily historical data may be delayed, adjusted, or incomplete.</p>

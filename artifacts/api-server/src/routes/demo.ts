@@ -298,7 +298,13 @@ router.get("/demo/orders", async (req, res) => {
       .orderBy(desc(demoOrdersTable.createdAt))
       .limit(100);
 
-    return res.json({ success: true, orders });
+    const marketByAccount = new Map(accounts.map((account: any) => [account.id, account.market]));
+    const ordersWithMarket = orders.map((order: any) => ({
+      ...order,
+      market: marketByAccount.get(order.accountId),
+    }));
+
+    return res.json({ success: true, orders: ordersWithMarket });
   } catch {
     return res.status(503).json({ success: false, error: "Order history is temporarily unavailable" });
   }
