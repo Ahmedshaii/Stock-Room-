@@ -5,7 +5,7 @@ import { build } from "esbuild";
 
 const entries = [
   "test/stocks-service.test.mjs",
-  "test/brokers.test.mjs",
+  "test/brokers.test.mjs", "test/demo-session.test.mjs",
 ];
 
 const bundles = [];

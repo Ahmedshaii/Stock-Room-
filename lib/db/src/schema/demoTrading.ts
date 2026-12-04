@@ -7,11 +7,16 @@ import {
   timestamp,
   uniqueIndex,
   index,
+  check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const demoMarketEnum = pgEnum("demo_market", ["PSX", "US"]);
 export const demoSideEnum = pgEnum("demo_order_side", ["buy", "sell"]);
 export const demoOrderTypeEnum = pgEnum("demo_order_type", ["market", "limit"]);
+export const demoOrderStatusEnum = pgEnum("demo_order_status", [
+  "pending", "accepted", "partially_filled", "filled", "cancelled", "rejected",
+]);
 
 export const demoSessionsTable = pgTable("demo_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -31,6 +36,8 @@ export const demoAccountsTable = pgTable("demo_accounts", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("demo_accounts_session_market_unique").on(table.sessionId, table.market),
+  check("demo_accounts_balance_nonnegative", sql`${table.balance} >= 0`),
+  check("demo_accounts_currency_matches_market", sql`(${table.market} = 'PSX' AND ${table.currency} = 'PKR') OR (${table.market} = 'US' AND ${table.currency} = 'USD')`),
 ]);
 
 export const demoOrdersTable = pgTable("demo_orders", {
@@ -41,10 +48,12 @@ export const demoOrdersTable = pgTable("demo_orders", {
   orderType: demoOrderTypeEnum("order_type").notNull(),
   quantity: numeric("quantity", { precision: 20, scale: 8 }).notNull(),
   executionPrice: numeric("execution_price", { precision: 20, scale: 8 }).notNull(),
-  status: text("status").notNull().default("filled"),
+  status: demoOrderStatusEnum("status").notNull().default("filled"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   index("demo_orders_account_created_idx").on(table.accountId, table.createdAt),
+  check("demo_orders_quantity_positive", sql`${table.quantity} > 0`),
+  check("demo_orders_execution_price_positive", sql`${table.executionPrice} > 0`),
 ]);
 
 export const demoPositionsTable = pgTable("demo_positions", {
@@ -57,4 +66,7 @@ export const demoPositionsTable = pgTable("demo_positions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
   uniqueIndex("demo_positions_account_symbol_unique").on(table.accountId, table.symbol),
+  check("demo_positions_quantity_positive", sql`${table.quantity} > 0`),
+  check("demo_positions_average_price_positive", sql`${table.averagePrice} > 0`),
+  check("demo_positions_currency_valid", sql`${table.currency} IN ('PKR', 'USD')`),
 ]);
