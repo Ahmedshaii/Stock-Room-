@@ -437,6 +437,10 @@ function StockDashboard() {
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
         </div>
+        <div className="flex items-center gap-2 print-hide">
+          <a href="/login" className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">Log in</a>
+          <a href="/signup" className="rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">Sign up</a>
+        </div>
       </header>
 
       <section className="enter enter-delay-1 flex flex-col gap-6 py-8 lg:flex-row lg:items-end lg:justify-between">

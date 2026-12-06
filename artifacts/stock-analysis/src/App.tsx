@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import StockDashboard from '@/pages/stock-dashboard';
 import NotFound from '@/pages/not-found';
+import { SignupPage, LoginPage, ForgotPasswordPage } from '@/pages/auth-page';
 import {
   Route,
   Switch,
@@ -28,6 +29,9 @@ function Router() {
     <RoutedErrorBoundary>
       <Switch>
         <Route path="/" component={StockDashboard} />
+        <Route path="/signup" component={SignupPage} />
+        <Route path="/login" component={LoginPage} />
+        <Route path="/forgot-password" component={ForgotPasswordPage} />
         <Route component={NotFound} />
       </Switch>
     </RoutedErrorBoundary>
