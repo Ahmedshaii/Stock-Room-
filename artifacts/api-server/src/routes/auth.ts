@@ -8,7 +8,7 @@ router.post("/auth/sync", requireVerifiedFirebaseUser, async (req, res) => {
   const fullName =
     typeof req.body?.fullName === "string" ? req.body.fullName.trim() : "";
 
-  if (!user?.email || !user.phoneNumber || !fullName || fullName.length > 100) {
+  if (!user?.email || !fullName || fullName.length > 100) {
     return res.status(400).json({ success: false, error: "Valid name and verified account details are required" });
   }
 
@@ -23,8 +23,8 @@ router.post("/auth/sync", requireVerifiedFirebaseUser, async (req, res) => {
       fullName,
       email: user.email.toLowerCase(),
       emailVerified: true,
-      phoneNumber: user.phoneNumber,
-      phoneVerified: true,
+      phoneNumber: user.phoneNumber ?? null,
+      phoneVerified: Boolean(user.phoneNumber),
       updatedAt: new Date(),
     };
 
@@ -36,8 +36,9 @@ router.post("/auth/sync", requireVerifiedFirebaseUser, async (req, res) => {
           fullName: values.fullName,
           email: values.email,
           emailVerified: true,
-          phoneNumber: values.phoneNumber,
-          phoneVerified: true,
+          ...(user.phoneNumber
+            ? { phoneNumber: user.phoneNumber, phoneVerified: true }
+            : {}),
           updatedAt: values.updatedAt,
         },
       })
@@ -55,7 +56,7 @@ router.post("/auth/sync", requireVerifiedFirebaseUser, async (req, res) => {
     console.error("User profile sync failed:", error);
     return res.status(409).json({
       success: false,
-      error: "Could not save profile. The email or phone may already belong to another account.",
+      error: "Could not save profile. The email may already belong to another account.",
     });
   }
 });

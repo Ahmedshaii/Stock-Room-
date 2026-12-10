@@ -8,7 +8,7 @@ declare global {
       firebaseUser?: {
         uid: string;
         email: string | undefined;
-        phoneNumber: string;
+        phoneNumber?: string;
       };
     }
   }
@@ -51,11 +51,10 @@ export const requireVerifiedFirebaseUser: RequestHandler = async (
     return;
   }
 
-  if (decoded.email_verified !== true || !decoded.phone_number) {
+  if (decoded.email_verified !== true) {
     res.status(403).json({
-      error: "Verified email and phone number are required",
-      emailVerified: decoded.email_verified === true,
-      phoneVerified: Boolean(decoded.phone_number),
+      error: "A verified email address is required",
+      emailVerified: false,
     });
     return;
   }

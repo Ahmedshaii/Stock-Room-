@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   createUserWithEmailAndPassword,
@@ -8,9 +8,6 @@ import {
   updateProfile,
   reload,
   getIdToken,
-  linkWithPhoneNumber,
-  RecaptchaVerifier,
-  type ConfirmationResult,
 } from "firebase/auth";
 import { auth, firebaseConfigured } from "../lib/firebase";
 
@@ -18,16 +15,11 @@ type Mode = "signup" | "login" | "forgot";
 
 function AuthPage({ mode }: { mode: Mode }) {
   const [, navigate] = useLocation();
-  const recaptchaRef = useRef<HTMLDivElement>(null);
-  const verifierRef = useRef<RecaptchaVerifier | null>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
-  const [stage, setStage] = useState<"form" | "email" | "phone">("form");
+  const [stage, setStage] = useState<"form" | "email">("form");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -60,12 +52,6 @@ function AuthPage({ mode }: { mode: Mode }) {
       setMessage("Verify your email using the link we sent, then return here.");
       return;
     }
-    if (!refreshedUser.phoneNumber) {
-      setStage("phone");
-      setMessage("Verify your phone number to complete account registration.");
-      return;
-    }
-
     const token = await getIdToken(refreshedUser, true);
     const response = await fetch("/api/auth/sync", {
       method: "POST",
@@ -97,23 +83,17 @@ function AuthPage({ mode }: { mode: Mode }) {
         setMessage("Password reset email sent. Check your inbox.");
       } else if (mode === "signup") {
         if (password.length < 6) throw new Error("Password must contain at least 6 characters.");
-        if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
-          throw new Error("Enter phone in international format, e.g. +923001234567.");
-        }
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await updateProfile(credential.user, { displayName: name.trim() });
         await sendEmailVerification(credential.user);
         setStage("email");
-        setMessage("Verification email sent. Verify your email, then return here to continue with phone verification.");
+        setMessage("Verification email sent. Verify your email, then return here to finish registration.");
       } else {
         const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
         await reload(credential.user);
         if (!credential.user.emailVerified) {
           setStage("email");
           setMessage("Your email is not verified yet. Send or open the verification email, then return here.");
-        } else if (!credential.user.phoneNumber) {
-          setStage("phone");
-          setMessage("Your phone number still needs verification.");
         } else {
           await syncVerifiedUser();
         }
@@ -149,52 +129,6 @@ function AuthPage({ mode }: { mode: Mode }) {
       if (!auth.currentUser.emailVerified) {
         throw new Error("Email is not verified yet. Open the verification link first.");
       }
-      setStage("phone");
-      setMessage("Email verified. Now verify your phone number.");
-    } catch (value) {
-      setError(readableError(value));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function sendPhoneCode() {
-    setError("");
-    setMessage("");
-    setBusy(true);
-    try {
-      if (!auth?.currentUser) throw new Error("Please log in again.");
-      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
-        throw new Error("Enter phone in international format, e.g. +923001234567.");
-      }
-      if (!recaptchaRef.current) throw new Error("Security check is not ready. Refresh the page.");
-
-      verifierRef.current?.clear();
-      verifierRef.current = new RecaptchaVerifier(auth, recaptchaRef.current, {
-        size: "invisible",
-      });
-      const result = await linkWithPhoneNumber(
-        auth.currentUser,
-        phone.trim(),
-        verifierRef.current,
-      );
-      setConfirmation(result);
-      setMessage("SMS verification code sent. Check your phone.");
-    } catch (value) {
-      verifierRef.current?.clear();
-      verifierRef.current = null;
-      setError(readableError(value));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyPhoneCode() {
-    setError("");
-    setBusy(true);
-    try {
-      if (!confirmation) throw new Error("Request a verification code first.");
-      await confirmation.confirm(code.trim());
       await syncVerifiedUser();
     } catch (value) {
       setError(readableError(value));
@@ -216,7 +150,7 @@ function AuthPage({ mode }: { mode: Mode }) {
           <p className="mb-2 text-xs font-semibold uppercase tracking-[.18em] text-primary">Secure account access</p>
           <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            {mode === "signup" ? "Register with email and phone verification." :
+            {mode === "signup" ? "Register securely with email verification." :
               mode === "login" ? "Sign in to your verified World Solution AI account." :
               "We will send a password reset link to your email."}
           </p>
@@ -253,14 +187,6 @@ function AuthPage({ mode }: { mode: Mode }) {
                   className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </label>
             )}
-            {mode === "signup" && (
-              <label className="block text-sm font-medium">
-                Phone number (with country code)
-                <input required type="tel" placeholder="+923001234567" value={phone} onChange={e => setPhone(e.target.value)}
-                  autoComplete="tel" className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-                <span className="mt-1 block text-xs text-muted-foreground">Use international format, starting with + and country code.</span>
-              </label>
-            )}
             <button disabled={busy || !firebaseConfigured} className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "login" ? "Log in" : "Send reset link"}
             </button>
@@ -275,33 +201,6 @@ function AuthPage({ mode }: { mode: Mode }) {
             <button onClick={resendEmail} disabled={busy} className="h-10 w-full rounded-lg border border-border text-sm hover:bg-muted disabled:opacity-50">
               Resend verification email
             </button>
-          </div>
-        )}
-
-        {stage === "phone" && (
-          <div className="space-y-3">
-            <label className="block text-sm font-medium">
-              Phone number
-              <input type="tel" placeholder="+923001234567" value={phone} onChange={e => setPhone(e.target.value)}
-                className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-            </label>
-            {!confirmation ? (
-              <button onClick={sendPhoneCode} disabled={busy} className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-                {busy ? "Sending…" : "Send phone OTP"}
-              </button>
-            ) : (
-              <>
-                <label className="block text-sm font-medium">
-                  SMS verification code
-                  <input required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-                </label>
-                <button onClick={verifyPhoneCode} disabled={busy || !code.trim()} className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-                  {busy ? "Verifying…" : "Verify phone and finish"}
-                </button>
-              </>
-            )}
-            <div ref={recaptchaRef} />
           </div>
         )}
 

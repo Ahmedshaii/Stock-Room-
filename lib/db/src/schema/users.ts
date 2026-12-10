@@ -13,7 +13,7 @@ export const usersTable = pgTable("users", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull(),
   emailVerified: boolean("email_verified").notNull().default(false),
-  phoneNumber: text("phone_number").notNull(),
+  phoneNumber: text("phone_number"),
   phoneVerified: boolean("phone_verified").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
