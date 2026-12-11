@@ -309,6 +309,45 @@ test("ticker searches prioritize exact ticker matches for common listed stocks",
   }
 });
 
+test("PSX ticker searches return OGDC with the PSX exchange", async () => {
+  for (const query of ["OGDC", "OGDC.KA"]) {
+    const results = await searchStockSymbols(query, {
+      fetcher: async () => yahooSearchResponse([]),
+    });
+
+    assert.equal(results.results[0]?.symbol, "OGDC.KA");
+    assert.equal(
+      results.results[0]?.exchange,
+      "Pakistan Stock Exchange (PSX)",
+    );
+  }
+});
+
+test("PSX company-name searches return Meezan Bank", async () => {
+  const results = await searchStockSymbols("Meezan Bank", {
+    fetcher: async () => yahooSearchResponse([]),
+  });
+
+  assert.ok(
+    results.results.some((stock) => stock.symbol === "MEBL.KA"),
+  );
+});
+
+test("PSX search keeps exact ticker first when Yahoo also returns results", async () => {
+  const results = await searchStockSymbols("OGDC", {
+    fetcher: async () => yahooSearchResponse([
+      {
+        symbol: "AAPL",
+        quoteType: "EQUITY",
+        longname: "Apple Inc.",
+      },
+    ]),
+  });
+
+  assert.equal(results.results[0]?.symbol, "OGDC.KA");
+  assert.ok(results.results.some((stock) => stock.symbol === "AAPL"));
+});
+
 test("stock search rejects empty or oversized input and safely returns no matches", async () => {
   assert.equal(GetStockSearchQueryParams.safeParse({ query: "Apple" }).success, true);
   assert.equal(GetStockSearchQueryParams.safeParse({ query: "AAPL" }).success, true);

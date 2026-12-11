@@ -71,6 +71,16 @@ export class StockDataError extends Error {
   }
 }
 
+const PSX_STOCKS = [
+  { symbol: "OGDC.KA", name: "Oil & Gas Development Company Limited" },
+  { symbol: "PPL.KA", name: "Pakistan Petroleum Limited" },
+  { symbol: "HBL.KA", name: "Habib Bank Limited" },
+  { symbol: "MEBL.KA", name: "Meezan Bank Limited" },
+  { symbol: "UBL.KA", name: "United Bank Limited" },
+  { symbol: "LUCK.KA", name: "Lucky Cement Limited" },
+  { symbol: "HUBC.KA", name: "The Hub Power Company Limited" },
+] as const;
+
 export async function searchStockSymbols(
   query: string,
   dependencies: StockSearchDependencies = {},
@@ -151,15 +161,40 @@ export async function searchStockSymbols(
     }];
   });
 
-  const exactTickerIndex = results.findIndex(
-    (result) => result.symbol.toUpperCase() === normalizedQuery.toUpperCase(),
+  const psxQuery = normalizedQuery.toUpperCase().replace(/\.KA$/, "");
+  const psxMatches = PSX_STOCKS
+    .filter((stock) =>
+      stock.symbol.toUpperCase().startsWith(psxQuery + ".") ||
+      stock.symbol.toUpperCase() === normalizedQuery.toUpperCase() ||
+      stock.name.toUpperCase().includes(normalizedQuery.toUpperCase()) ||
+      stock.symbol.toUpperCase().startsWith(psxQuery),
+    )
+    .map((stock) => ({
+      symbol: stock.symbol,
+      name: stock.name,
+      exchange: "Pakistan Stock Exchange (PSX)",
+    }));
+
+  const combinedResults = [
+    ...psxMatches,
+    ...results.filter(
+      (result) => !psxMatches.some(
+        (stock) => stock.symbol.toUpperCase() === result.symbol.toUpperCase(),
+      ),
+    ),
+  ];
+
+  const exactTickerIndex = combinedResults.findIndex(
+    (result) =>
+      result.symbol.toUpperCase() === normalizedQuery.toUpperCase() ||
+      result.symbol.toUpperCase() === psxQuery + ".KA",
   );
   if (exactTickerIndex > 0) {
-    results.unshift(results.splice(exactTickerIndex, 1)[0]!);
+    combinedResults.unshift(combinedResults.splice(exactTickerIndex, 1)[0]!);
   }
 
   const parsed = GetStockSearchResponse.safeParse({
-    results: results.slice(0, 8),
+    results: combinedResults.slice(0, 8),
   });
   if (!parsed.success) {
     throw new StockDataError(
