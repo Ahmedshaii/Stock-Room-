@@ -8,6 +8,7 @@ import {
   hashDemoSessionToken,
 } from "../lib/demo-session.js";
 import { getStockHistory } from "../lib/stocks-service.js";
+import { calculateDemoFees } from "../lib/fees/demo-fees.js";
 
 const router = Router();
 const DAY = 24 * 60 * 60 * 1000;
@@ -145,6 +146,14 @@ router.post("/demo/orders", async (req, res) => {
       throw new DemoError(409, "Latest available closing price is too old for a demo order");
     }
     const priceText = price.toFixed(8);
+    const feeBreakdown = calculateDemoFees({
+      market,
+      side,
+      quantity: Number(quantity),
+      price,
+    });
+    const cashMovementText = feeBreakdown.cashMovement.toFixed(2);
+    const buyDebitText = (-feeBreakdown.cashMovement).toFixed(2);
 
     const result = await db.transaction(async (tx: any) => {
       const [account] = await tx.select().from(demoAccountsTable)
@@ -156,15 +165,16 @@ router.post("/demo/orders", async (req, res) => {
       if (!account) throw new DemoError(404, "Demo account not found");
       if (account.currency !== expectedCurrency) throw new DemoError(409, "Account currency mismatch");
 
-      const total = sql`(${quantity}::numeric * ${priceText}::numeric)`;
-
       if (side === "buy") {
         const [updated] = await tx.update(demoAccountsTable)
           .set({
-            balance: sql`${demoAccountsTable.balance} - ${total}`,
+            balance: sql`${demoAccountsTable.balance} + ${cashMovementText}::numeric`,
             updatedAt: new Date(),
           })
-          .where(and(eq(demoAccountsTable.id, account.id), gte(demoAccountsTable.balance, total)))
+          .where(and(
+            eq(demoAccountsTable.id, account.id),
+            gte(demoAccountsTable.balance, buyDebitText),
+          ))
           .returning({ balance: demoAccountsTable.balance });
 
         if (!updated) throw new DemoError(409, "Insufficient demo cash balance");
@@ -211,7 +221,7 @@ router.post("/demo/orders", async (req, res) => {
         }
 
         await tx.update(demoAccountsTable).set({
-          balance: sql`${demoAccountsTable.balance} + ${total}`,
+          balance: sql`${demoAccountsTable.balance} + ${cashMovementText}::numeric`,
           updatedAt: new Date(),
         }).where(eq(demoAccountsTable.id, account.id));
       }
@@ -224,6 +234,7 @@ router.post("/demo/orders", async (req, res) => {
         quantity,
         executionPrice: priceText,
         status: "filled",
+        feeBreakdown,
       }).returning();
 
       const [updatedAccount] = await tx.select({
@@ -240,6 +251,7 @@ router.post("/demo/orders", async (req, res) => {
       priceSource: "Yahoo Finance historical daily close",
       priceDate: history.latest.date,
       order: result.order,
+      feeBreakdown,
       account: result.account,
     });
   } catch (error) {

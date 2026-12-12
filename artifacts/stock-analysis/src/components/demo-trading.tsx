@@ -3,6 +3,14 @@ import { useCallback, useEffect, useState } from "react";
 type Market = "PSX" | "US";
 type Account = { market: Market; currency: string; balance: string; positions: Position[] };
 type Position = { symbol: string; quantity: string; averagePrice: string; currency?: string };
+type FeeBreakdown = {
+  totalCharges: number;
+  estimatedTax: number;
+  wosaiFee: number;
+  currency: "PKR" | "USD";
+  isEstimate: true;
+};
+
 type Order = {
   id: string;
   market?: Market;
@@ -12,6 +20,7 @@ type Order = {
   executionPrice: string;
   status: string;
   createdAt: string;
+  feeBreakdown?: FeeBreakdown;
 };
 
 const API = "/api/demo";
@@ -112,7 +121,7 @@ export default function DemoTrading() {
     setError("");
     setMessage("");
     try {
-      const result = await request<{ order: Order; priceDate: string; account: { balance: string } }>(
+      const result = await request<{ order: Order; priceDate: string; account: { balance: string }; feeBreakdown: FeeBreakdown }> (
         "/orders",
         {
           method: "POST",
@@ -123,6 +132,8 @@ export default function DemoTrading() {
       setMessage(
         `Demo ${side} filled: ${cleanSymbol} · ${result.priceDate} · ${money(
           result.order.executionPrice, market === "PSX" ? "PKR" : "USD"
+        )} · Estimated charges: ${money(
+          result.feeBreakdown.totalCharges, result.feeBreakdown.currency
         )}`
       );
     } catch (err) {
@@ -245,7 +256,7 @@ export default function DemoTrading() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs text-muted-foreground"><tr>
-                    <th className="py-2">Date</th><th>Market</th><th>Order</th><th>Qty</th><th>Price</th><th>Status</th>
+                    <th className="py-2">Date</th><th>Market</th><th>Order</th><th>Qty</th><th>Price</th><th>Est. charges</th><th>Status</th>
                   </tr></thead>
                   <tbody>{orders.map(order => (
                     <tr key={order.id} className="border-t border-border">
@@ -256,6 +267,11 @@ export default function DemoTrading() {
                       </td>
                       <td className="mono-data">{order.quantity}</td>
                       <td className="mono-data whitespace-nowrap">{money(order.executionPrice, order.market === "PSX" ? "PKR" : "USD")}</td>
+                      <td className="mono-data whitespace-nowrap">
+                        {order.feeBreakdown
+                          ? money(order.feeBreakdown.totalCharges, order.feeBreakdown.currency)
+                          : "—"}
+                      </td>
                       <td className="capitalize">{order.status}</td>
                     </tr>
                   ))}</tbody>
@@ -266,7 +282,10 @@ export default function DemoTrading() {
         </>
       )}
       <p className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-        Demo only · Virtual balances · Historical prices · Not a live brokerage or investment advice.
+        Demo only · Virtual balances · Historical prices. Estimated charges are configurable
+        demo assumptions, not official broker tariffs or statutory tax calculations.
+        WOSAI platform fee is currently zero. Actual charges may vary.
+        Not a live brokerage or investment advice.
       </p>
     </section>
   );
